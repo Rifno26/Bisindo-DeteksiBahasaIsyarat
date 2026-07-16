@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BISINDO Translator Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+       /* --- CSS VARIABLES (Sesuai Warna Figma) --- */
+       :root {
+           --primary-dark: #1e293b; /* Warna Sidebar */
+           --primary-blue: #2563eb; /* Warna Tombol & Header Info */
+           --bg-color: #f1f5f9;     /* Warna Background Web */
+           --success: #10b981;      /* Hijau Akurasi */
+           --danger: #ef4444;       /* Merah Tombol Stop */
+           --text-dark: #334155;
+           --text-light: #94a3b8;
+       }
+       
+       * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+       body { background-color: var(--bg-color); color: var(--text-dark); display: flex; height: 100vh; overflow: hidden; }
+
+       /* --- SIDEBAR KIRI --- */
+       .sidebar { width: 260px; background-color: var(--primary-dark); color: white; display: flex; flex-direction: column; padding: 25px 20px; }
+       .sidebar h2 { font-size: 1.1rem; margin-bottom: 30px; display: flex; align-items: center; gap: 10px; }
+       .nav-menu { list-style: none; flex: 1; }
+       .nav-menu li { padding: 12px 15px; margin-bottom: 5px; border-radius: 8px; cursor: pointer; color: #cbd5e1; font-size: 0.9rem; transition: 0.3s; }
+       .nav-menu li:hover, .nav-menu li.active { background-color: rgba(255,255,255,0.1); color: white; font-weight: 600; border-left: 4px solid var(--primary-blue); }
+       
+       /* Box Akurasi di Bawah Sidebar */
+       .status-box { background-color: #0f172a; padding: 20px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
+       .status-box .acc { font-size: 2.5rem; font-weight: 700; color: var(--primary-blue); margin: 5px 0; }
+       .status-badge { background-color: rgba(16, 185, 129, 0.2); color: var(--success); padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+
+       /* --- MAIN CONTENT KANAN --- */
+       .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding: 20px 30px; }
+       
+       /* Header Atas */
+       .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.02); }
+       .top-header h1 { font-size: 1.3rem; color: var(--primary-dark); margin-bottom: 5px; }
+       .header-info { background-color: var(--primary-blue); color: white; padding: 15px; border-radius: 8px; font-size: 0.85rem; max-width: 450px; line-height: 1.5; }
+
+       /* Grid 3 Kolom */
+       .dashboard-grid { display: grid; grid-template-columns: 1.2fr 0.8fr 1.2fr; gap: 20px; }
+       .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.02); display: flex; flex-direction: column; }
+       .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 15px; color: var(--text-dark); display: flex; justify-content: space-between; align-items: center; }
+
+       /* Kamera & Tombol Bawahnya */
+       .camera-wrapper { position: relative; width: 100%; aspect-ratio: 4/3; background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 2px solid #e2e8f0; }
+       .camera-wrapper img { width: 100%; height: 100%; object-fit: cover; }
+       .controls { display: flex; gap: 10px; }
+       .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: white; transition: 0.2s; }
+       .btn-start { background-color: var(--primary-blue); }
+       .btn-stop { background-color: var(--danger); }
+       .btn-capture { background-color: white; color: var(--text-dark); border: 1px solid #cbd5e1; }
+       .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+       /* Box Hasil Prediksi Tengah */
+       .pred-box { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; }
+       .pred-text { font-size: 2.5rem; font-weight: 700; color: var(--success); text-transform: uppercase; margin-bottom: 20px; letter-spacing: 1px; }
+       .acc-circle { width: 130px; height: 130px; border-radius: 50%; border: 10px solid var(--success); display: flex; align-items: center; justify-content: center; margin-bottom: 25px; font-size: 1.8rem; font-weight: 700; color: var(--text-dark); box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2); }
+
+       /* Tabel Riwayat */
+       table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+       th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+       th { color: var(--text-light); font-weight: 600; text-transform: uppercase; font-size: 0.75rem; }
+       .acc-high { color: var(--success); font-weight: 600; }
+       .search-bar { padding: 8px 12px; border-radius: 20px; border: 1px solid #cbd5e1; font-size: 0.8rem; outline: none; background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <h2>🤲 BISINDO Translator</h2>
+        <ul class="nav-menu">
+            <li class="active">Beranda</li>
+            <li>Riwayat</li>
+            <li>Kamus Isyarat</li>
+            <li>Pengaturan</li>
+            <li>Tentang</li>
+            <li>Bantuan</li>
+        </ul>
+        <div style="flex:1"></div> <div class="status-box">
+            <p style="font-size: 0.75rem; color: #94a3b8;">Akurasi Minimum</p>
+            <div class="acc">80%</div>
+            <div class="status-badge">✓ Status Model Siap Digunakan</div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-header">
+            <div id="panel-beranda" class="panel-konten">
+            <div class="dashboard-grid">
+                
+                </div>
+        </div>
+
+        <div id="panel-kamus" class="panel-konten" style="display: none;">
+            <div class="card">
+                <h2 style="margin-bottom: 20px; color: var(--primary-dark);">📚 Kamus Bahasa Isyarat (BISINDO)</h2>
+                <p style="color: var(--text-light); margin-bottom: 20px;">
+                    Daftar isyarat dasar yang telah dilatih pada model CNN (Akurasi Minimal 80%).
+                </p>
+                <div style="padding: 50px; text-align: center; border: 2px dashed #cbd5e1; border-radius: 8px; color: #94a3b8;">
+                    (Nanti gambar-gambar 11 kata BISINDO milikmu bisa dimasukkan ke dalam grid di sini, Nuts)
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-tentang" class="panel-konten" style="display: none;">
+            <div class="card">
+                <h2 style="margin-bottom: 20px; color: var(--primary-dark);">ℹ️ Tentang GoNgoding & BISINDO</h2>
+                <p style="color: var(--text-dark); line-height: 1.6;">
+                    Sistem ini adalah bagian dari project pengembangan berbasis Artificial Intelligence menggunakan TensorFlow dan Flask.
+                </p>
+            </div>
+        </div>
+            <div>
+                <h1>PERANCANGAN ANTAR MUKA (UI MOCKUP)</h1>
+                <p style="font-size: 0.85rem; color: var(--text-light);">SISTEM PENERJEMAH BISINDO KE TEKS DAN SUARA</p>
+            </div>
+            <div class="header-info">
+                <strong>Tentang Sistem</strong><br>
+                Aplikasi ini menggunakan metode Convolutional Neural Network (CNN) untuk mengenali gestur tangan BISINDO secara real-time dan menerjemahkannya menjadi teks dan suara dengan tingkat akurasi minimal 80%.
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            
+            <div class="card">
+                <div class="card-title">Live Camera</div>
+                <div class="camera-wrapper">
+                    <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Kamera Live">
+                </div>
+                <div class="controls">
+                    <button class="btn btn-start" onclick="startCamera()">▶ START</button>
+                    <button class="btn btn-stop" onclick="stopCamera()">⏹ STOP</button>
+                    <button class="btn btn-capture" onclick="captureImage()">📷 CAPTURE</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Hasil Prediksi</div>
+                <div class="pred-box">
+                    <div class="pred-text" id="teks-hasil">-</div>
+                    <p style="font-size: 0.85rem; color: var(--text-light); margin-bottom: 8px;">Tingkat Akurasi</p>
+                    <div class="acc-circle" id="teks-akurasi">0%</div>
+                    
+                    <div style="width: 100%; text-align: left; margin-bottom: 10px;">
+                        <span style="font-size: 0.85rem; font-weight: 600;">Suara</span>
+                    </div>
+                    <button class="btn btn-start" style="width: 100%; border-radius: 20px;" onclick="putarSuaraOtomatis(document.getElementById('teks-hasil').innerText)">🔊 PUTAR SUARA</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    ⏱ RIWAYAT DETEKSI
+                    <input type="text" class="search-bar" placeholder="🔍 Cari...">
+                </div>
+                <table id="tabel-riwayat">
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>Isyarat</th>
+                            <th>Akurasi</th>
+                            <th>Waktu</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+
+        </div>
+        
+    </main>
+
+    <script>
+        let kataSebelumnya = "-";
+
+        function fetchData() {
+            fetch('/get_data')
+                .then(response => response.json())
+                .then(data => {
+                    // Update Hasil Teks & Akurasi
+                    if (data.prediksi && data.prediksi !== "-") {
+                        let teksBersih = data.prediksi.replace("Kata_", "");
+                        document.getElementById("teks-hasil").innerText = teksBersih.toUpperCase();
+                        document.getElementById("teks-akurasi").innerText = data.akurasi.toFixed(1) + "%";
+                        
+                        // Fitur Suara Otomatis
+                        if (teksBersih !== kataSebelumnya) {
+                            kataSebelumnya = teksBersih;
+                            putarSuaraOtomatis(teksBersih);
+                        }
+                    }
+
+                    // Update Tabel Riwayat MySQL
+                    if (data.riwayat && data.riwayat.length > 0) {
+                        let tbody = document.querySelector("#tabel-riwayat tbody");
+                        tbody.innerHTML = ""; 
+                        data.riwayat.forEach((item, index) => {
+                            let isyaratBersih = item.kata.replace("Kata_", "");
+                            let tr = document.createElement("tr");
+                            tr.innerHTML = `
+                                <td>${index + 1}</td>
+                                <td><strong>${isyaratBersih.toUpperCase()}</strong></td>
+                                <td class="acc-high">${item.akurasi}%</td>
+                                <td>${item.waktu}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                })
+                .catch(error => console.error("Error fetching data:", error));
+        }
+
+        setInterval(fetchData, 1000);
+
+        function putarSuaraOtomatis(teks) {
+            if(teks !== "-" && teks !== "") {
+                let suara = new SpeechSynthesisUtterance(teks);
+                suara.lang = 'id-ID';
+                window.speechSynthesis.speak(suara);
+            }
+        }
+
+        // --- PLACEHOLDER FUNGSI TOMBOL ---
+        function startCamera() {
+            alert("Tombol START ditekan! (Akan dihubungkan ke Python)");
+        }
+        function stopCamera() {
+            alert("Tombol STOP ditekan! (Akan dihubungkan ke Python)");
+        }
+        function captureImage() {
+            alert("Gambar berhasil dicapture!");
+        }
+        // FUNGSI UNTUK PINDAH-PINDAH MENU (TAB SWITCHING)
+        function gantiMenu(namaMenu) {
+            // 1. Hapus warna highlight biru dari semua menu
+            let semuaMenu = document.querySelectorAll('.nav-menu li');
+            semuaMenu.forEach(menu => menu.classList.remove('active'));
+
+            // 2. Berikan warna highlight biru HANYA ke menu yang sedang diklik
+            document.getElementById('menu-' + namaMenu).classList.add('active');
+
+            // 3. Sembunyikan semua panel konten di sebelah kanan
+            let semuaPanel = document.querySelectorAll('.panel-konten');
+            semuaPanel.forEach(panel => panel.style.display = 'none');
+
+            // 4. Munculkan panel yang sesuai dengan menu yang diklik
+            let panelTujuan = document.getElementById('panel-' + namaMenu);
+            if (panelTujuan) {
+                panelTujuan.style.display = 'block';
+            } else {
+                // Kalau panel halamannya belum kamu buat di HTML, arahkan kembali ke beranda
+                document.getElementById('panel-beranda').style.display = 'block';
+                alert("Halaman " + namaMenu.toUpperCase() + " sedang dalam tahap perancangan, Nuts!");
+            }
+        }
+    </script>
+</body>
+</html>
